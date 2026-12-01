@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.onrender.control_financiero_maleja_dise_os.twa",
+        "sha256_cert_fingerprints": ["A9:E3:1E:8D:24:18:61:6A:38:D5:C9:52:20:37:B5:31:DC:6F:D7:62:81:37:34:48:10:ED:5E:4C:53:52:DB:F2"]
+      }
+    }]
