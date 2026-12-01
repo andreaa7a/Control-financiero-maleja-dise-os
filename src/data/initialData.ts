@@ -9,9 +9,9 @@ import {
 export const initialSettings: BusinessSettings = {
   companyName: 'MALEJA DISEÑOS',
   nit: '900.123.456-7',
-  address: 'Calle 45 # 23-14, Local 201, Medellín',
+  address: 'Sevilla, Valle del Cauca, Colombia',
   phone: '+57 310 456 7890',
-  email: 'contacto@malejadesignos.com',
+  email: 'contacto@malejadesignos.co',
   logoUrl: '',
   defaultTaxRate: 0,
   currencyCode: 'COP',
@@ -27,6 +27,34 @@ export const initialSettings: BusinessSettings = {
 
 export const initialSuppliers: Supplier[] = [
   {
+    id: 'sup-ari',
+    name: 'Ari (Insumos y Máquina)',
+    category: 'Vinilo y Maquinaria',
+    contactPerson: 'Ari',
+    phone: '+57 300 000 0000',
+    email: 'ari@malejadiseno.co',
+    address: 'Sevilla, Valle del Cauca',
+    notes: 'Proveedor de vinilo y servicios de máquina.',
+  },
+  {
+    id: 'per-maira',
+    name: 'Maira',
+    category: 'Personal / Nómina',
+    contactPerson: 'Maira',
+    phone: '',
+    email: '',
+    notes: 'Personal de taller y producción. Remuneración conciliada contra presupuesto mensual.',
+  },
+  {
+    id: 'per-yudi',
+    name: 'Yudi',
+    category: 'Personal / Nómina',
+    contactPerson: 'Yudi',
+    phone: '',
+    email: '',
+    notes: 'Personal de taller y producción. Remuneración conciliada contra presupuesto mensual.',
+  },
+  {
     id: 'sup-1',
     name: 'Tintas y Suministros Gráficos S.A.S.',
     category: 'Tintas y Vinilos',
@@ -34,7 +62,7 @@ export const initialSuppliers: Supplier[] = [
     phone: '+57 311 222 3344',
     email: 'ventas@tintasysuministros.co',
     address: 'Carrera 50 # 30-12, Medellín',
-    notes: 'Proveedor principal de tintas ecosolventes y vinilo rotulación.',
+    notes: 'Proveedor principal de tintas ecosolventes.',
   },
   {
     id: 'sup-2',
@@ -44,7 +72,7 @@ export const initialSuppliers: Supplier[] = [
     phone: '+57 315 999 8877',
     email: 'pedidos@papeleradelvalle.com',
     address: 'Calle 10 # 42-05, Cali',
-    notes: 'Cartulina propalcote, opalina y papel bond para papelería comercial.',
+    notes: 'Papelería comercial y soportes.',
   },
   {
     id: 'sup-3',
@@ -54,7 +82,7 @@ export const initialSuppliers: Supplier[] = [
     phone: '+57 300 111 2233',
     email: 'esteban@dtfexpress.co',
     address: 'Calle 30 # 65-20, Medellín',
-    notes: 'Playeras 100% algodón, hoodies y rollos film DTF.',
+    notes: 'Film DTF y textiles.',
   },
 ];
 
@@ -212,12 +240,12 @@ export const initialExpenses: Expense[] = [
 ];
 
 export const initialMaterialTemplates: MaterialTemplate[] = [
-  { id: 'mat-1', name: 'Vinilo Autoadhesivo Orafol (metro)', unit: 'metro', unitPrice: 18000 },
-  { id: 'mat-2', name: 'Tintas Ecosolventes (litro)', unit: 'litro', unitPrice: 85000 },
-  { id: 'mat-3', name: 'Papel Propalcote 300g (pliego)', unit: 'pliego', unitPrice: 2500 },
-  { id: 'mat-4', name: 'Film DTF Textil (metro)', unit: 'metro', unitPrice: 35000 },
-  { id: 'mat-5', name: 'Lona Banner Front 13oz (metro)', unit: 'metro', unitPrice: 14000 },
-  { id: 'mat-6', name: 'Acrílico 3mm transparente (m2)', unit: 'm2', unitPrice: 95000 },
+  { id: 'mat-1', name: 'Vinilo Arclad corte', unit: 'metro lineal', unitPrice: 9229 },
+  { id: 'mat-2', name: 'Vinilo reflectivo', unit: 'metro lineal', unitPrice: 14330 },
+  { id: 'mat-3', name: 'Laminado', unit: 'metro cuadrado', unitPrice: 10442 },
+  { id: 'mat-4', name: 'Tornasol corte', unit: 'metro lineal', unitPrice: 10976 },
+  { id: 'mat-5', name: 'Vinilo impresión', unit: 'metro cuadrado', unitPrice: 14000 },
+  { id: 'mat-6', name: 'DTF 30 × 100 cm', unit: 'unidad', unitPrice: 18000 },
 ];
 
 export const initialProductionCosts: ProductionCost[] = [

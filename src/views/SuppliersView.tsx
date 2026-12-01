@@ -552,7 +552,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-bold text-slate-600 dark:text-slate-400 uppercase mb-1">Monto Total ($) *</label>
-                  <input type="number" min="1" step="1000" value={poAmount} onChange={(e) => setPoAmount(parseFloat(e.target.value) || 0)} className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#1e293b] rounded-xl font-bold text-slate-900 dark:text-white" required />
+                  <input type="number" min="0" value={poAmount === 0 ? '' : poAmount} onChange={(e) => setPoAmount(e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)} className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#1e293b] rounded-xl font-bold text-slate-900 dark:text-white" required />
                 </div>
                 <div>
                   <label className="block font-bold text-slate-600 dark:text-slate-400 uppercase mb-1">Estado</label>

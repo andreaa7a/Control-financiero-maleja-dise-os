@@ -501,9 +501,8 @@ export const ProductionView: React.FC<ProductionViewProps> = ({
                     <input
                       type="number"
                       min="0"
-                      step="500"
-                      value={materialUnitPrice}
-                      onChange={(e) => setMaterialUnitPrice(parseFloat(e.target.value) || 0)}
+                      value={materialUnitPrice === 0 ? '' : materialUnitPrice}
+                      onChange={(e) => setMaterialUnitPrice(e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
                       className="w-full px-3 py-2 bg-white dark:bg-[#070b14] border border-slate-200 dark:border-[#1e293b] rounded-lg text-slate-900 dark:text-white font-bold"
                       required
                     />
@@ -517,9 +516,8 @@ export const ProductionView: React.FC<ProductionViewProps> = ({
                   <input
                     type="number"
                     min="0"
-                    step="1000"
-                    value={laborCost}
-                    onChange={(e) => setLaborCost(parseFloat(e.target.value) || 0)}
+                    value={laborCost === 0 ? '' : laborCost}
+                    onChange={(e) => setLaborCost(e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
                     className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#1e293b] rounded-xl text-slate-900 dark:text-white font-bold"
                   />
                 </div>
@@ -538,9 +536,8 @@ export const ProductionView: React.FC<ProductionViewProps> = ({
                   <input
                     type="number"
                     min="0"
-                    step="500"
-                    value={otherCosts}
-                    onChange={(e) => setOtherCosts(parseFloat(e.target.value) || 0)}
+                    value={otherCosts === 0 ? '' : otherCosts}
+                    onChange={(e) => setOtherCosts(e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
                     className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#1e293b] rounded-xl text-slate-900 dark:text-white font-bold"
                   />
                 </div>
@@ -551,9 +548,8 @@ export const ProductionView: React.FC<ProductionViewProps> = ({
                 <input
                   type="number"
                   min="0"
-                  step="1000"
-                  value={manualSalePrice}
-                  onChange={(e) => setManualSalePrice(parseFloat(e.target.value) || 0)}
+                  value={manualSalePrice === 0 ? '' : manualSalePrice}
+                  onChange={(e) => setManualSalePrice(e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
                   className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#1e293b] rounded-xl text-slate-900 dark:text-white font-bold"
                   required
                 />

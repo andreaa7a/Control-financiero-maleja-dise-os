@@ -586,10 +586,9 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
                   <label className="block font-bold text-slate-600 dark:text-slate-400 uppercase mb-1">Valor en COP ($) *</label>
                   <input
                     type="number"
-                    min="1"
-                    step="1000"
-                    value={amount}
-                    onChange={(e) => setAmount(parseFloat(e.target.value) || 0)}
+                    min="0"
+                    value={amount === 0 ? '' : amount}
+                    onChange={(e) => setAmount(e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
                     className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-[#0f172a] border border-slate-200 dark:border-[#1e293b] rounded-xl font-bold text-rose-600 dark:text-rose-400"
                     required
                   />

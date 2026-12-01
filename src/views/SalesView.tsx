@@ -590,10 +590,9 @@ export const SalesView: React.FC<SalesViewProps> = ({
                           <label className="block font-semibold text-slate-500 uppercase">Precio Unitario ($) *</label>
                           <input
                             type="number"
-                            min="1"
-                            step="1000"
-                            value={item.unitPrice}
-                            onChange={(e) => handleItemChange(item.id, 'unitPrice', parseFloat(e.target.value) || 0)}
+                            min="0"
+                            value={item.unitPrice === 0 ? '' : item.unitPrice}
+                            onChange={(e) => handleItemChange(item.id, 'unitPrice', e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
                             className="w-full px-3 py-1.5 bg-white dark:bg-[#070b14] border border-slate-200 dark:border-[#1e293b] rounded-lg text-slate-900 dark:text-white font-bold"
                             required
                           />
@@ -648,8 +647,8 @@ export const SalesView: React.FC<SalesViewProps> = ({
                     <input
                       type="number"
                       min="0"
-                      value={discount}
-                      onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)}
+                      value={discount === 0 ? '' : discount}
+                      onChange={(e) => setDiscount(e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
                       className="w-28 px-2 py-1 bg-white dark:bg-[#070b14] border border-slate-200 dark:border-[#1e293b] rounded-lg font-bold text-slate-900 dark:text-white text-right"
                     />
                   </div>
@@ -663,8 +662,8 @@ export const SalesView: React.FC<SalesViewProps> = ({
                       type="number"
                       min="0"
                       max={total}
-                      value={amountPaid}
-                      onChange={(e) => setAmountPaid(parseFloat(e.target.value) || 0)}
+                      value={amountPaid === 0 ? '' : amountPaid}
+                      onChange={(e) => setAmountPaid(e.target.value === '' ? 0 : parseFloat(e.target.value) || 0)}
                       className="w-28 px-2 py-1 bg-white dark:bg-[#070b14] border border-emerald-500/50 rounded-lg font-bold text-emerald-600 dark:text-emerald-400 text-right"
                     />
                   </div>
