@@ -186,14 +186,15 @@ async function startServer() {
 
     try {
       const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.5-flash-lite',
         contents: `${safeContext}\n\nPregunta o instrucción del usuario: "${prompt.trim()}"`,
       });
       res.json({ text: response.text || 'No se pudo procesar tu solicitud.' });
     } catch (err) {
-      console.error('Gemini /api/ai/chat error:', err instanceof Error ? err.message : err);
+      const errMessage = err instanceof Error ? err.message : String(err);
+      console.error('Gemini /api/ai/chat error:', errMessage);
       res.status(502).json({
-        error: 'No fue posible obtener respuesta del servicio de inteligencia artificial en este momento.',
+        error: `Error de API Gemini: ${errMessage}`,
       });
     }
   });
@@ -216,14 +217,61 @@ async function startServer() {
 
     try {
       const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-3.5-flash-lite',
         contents: summaryPrompt.trim(),
       });
       res.json({ text: response.text || 'No se pudo generar el diagnóstico en este momento.' });
     } catch (err) {
-      console.error('Gemini /api/ai/analyze error:', err instanceof Error ? err.message : err);
+      const errMessage = err instanceof Error ? err.message : String(err);
+      console.error('Gemini /api/ai/analyze error:', errMessage);
       res.status(502).json({
-        error: 'Error al consultar el servicio de diagnóstico IA.',
+        error: `Error de API Gemini: ${errMessage}`,
+      });
+    }
+  });
+
+  app.post('/api/ai/parse-invoice', verifyFirebaseUser, async (req, res) => {
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        error: 'El Asistente IA no está configurado todavía. Defina GEMINI_API_KEY en las variables de entorno del servidor.',
+      });
+      return;
+    }
+
+    const { prompt, files } = (req.body || {}) as {
+      prompt?: unknown;
+      files?: Array<{ data?: string; mimeType?: string }>;
+    };
+
+    const userPrompt = typeof prompt === 'string' && prompt.trim() ? prompt.trim() : 'Analiza estas facturas o documentos de compra y extrae la información estructurada en JSON.';
+
+    const parts: any[] = [{ text: `${userPrompt}\n\nExtrae obligatoriamente la información en formato JSON con la siguiente estructura exacta:\n\`\`\`json\n{\n  "invoices": [\n    {\n      "supplierName": "string",\n      "nitOrPhone": "string (o 'No especificado')",\n      "date": "YYYY-MM-DD",\n      "items": [\n        {\n          "name": "string",\n          "quantity": number,\n          "unit": "string",\n          "width": number,\n          "length": number,\n          "unitCost": number,\n          "totalCost": number\n        }\n      ],\n      "subtotal": number,\n      "vat": number,\n      "total": number,\n      "paymentMethod": "string"\n    }\n  ],\n  "rawExplanation": "string"\n}\n\`\`\`\nSi no hay facturas o no se pueden leer, devuelve el JSON con invoices vacío y explica por qué en rawExplanation.` }];
+
+    if (Array.isArray(files)) {
+      for (const f of files) {
+        if (f && typeof f.data === 'string' && typeof f.mimeType === 'string') {
+          parts.push({
+            inlineData: {
+              data: f.data,
+              mimeType: f.mimeType,
+            },
+          });
+        }
+      }
+    }
+
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.5-flash-lite',
+        contents: parts,
+      });
+      res.json({ text: response.text || 'No se pudo procesar los documentos.' });
+    } catch (err) {
+      const errMessage = err instanceof Error ? err.message : String(err);
+      console.error('Gemini /api/ai/parse-invoice error:', errMessage);
+      res.status(502).json({
+        error: `Error de API Gemini: ${errMessage}`,
       });
     }
   });
