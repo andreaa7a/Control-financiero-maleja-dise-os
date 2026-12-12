@@ -298,7 +298,17 @@ export function parseAndValidateBackup(rawText: string): BackupValidationResult 
   }
 
   const materialTemplates: MaterialTemplate[] | undefined = Array.isArray(parsed.materialTemplates)
-    ? parsed.materialTemplates.filter((m: any) => m && m.id && m.name)
+    ? parsed.materialTemplates
+        .filter((m: any) => m && m.id && m.name)
+        .map((m: any) => ({
+          id: clampString(m.id, 50),
+          name: clampString(m.name, 100),
+          unit: clampString(m.unit || 'metro', 30),
+          unitPrice: safeNumber(m.unitPrice, 10000),
+          baseWidth: safeNumber(m.baseWidth, 100),
+          baseLength: safeNumber(m.baseLength, 100),
+          margin: safeNumber(m.margin, 1.0),
+        }))
     : undefined;
 
   const auditLogs: AuditLog[] | undefined = Array.isArray(parsed.auditLogs)

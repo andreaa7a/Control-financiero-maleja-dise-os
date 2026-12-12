@@ -240,12 +240,16 @@ export const initialExpenses: Expense[] = [
 ];
 
 export const initialMaterialTemplates: MaterialTemplate[] = [
-  { id: 'mat-1', name: 'Vinilo Arclad corte', unit: 'metro lineal', unitPrice: 9229 },
-  { id: 'mat-2', name: 'Vinilo reflectivo', unit: 'metro lineal', unitPrice: 14330 },
-  { id: 'mat-3', name: 'Laminado', unit: 'metro cuadrado', unitPrice: 10442 },
-  { id: 'mat-4', name: 'Tornasol corte', unit: 'metro lineal', unitPrice: 10976 },
-  { id: 'mat-5', name: 'Vinilo impresión', unit: 'metro cuadrado', unitPrice: 14000 },
-  { id: 'mat-6', name: 'DTF 30 × 100 cm', unit: 'unidad', unitPrice: 18000 },
+  { id: 'mat-1', name: 'Vinilo Arclad corte', unit: 'metro', unitPrice: 9229, baseWidth: 60, baseLength: 100, margin: 1.0 },
+  { id: 'mat-2', name: 'Vinilo Reflectivo', unit: 'metro', unitPrice: 14330, baseWidth: 60, baseLength: 100, margin: 0.6 },
+  { id: 'mat-3', name: 'Laminado normal', unit: 'metro', unitPrice: 10442, baseWidth: 100, baseLength: 100, margin: 1.0 },
+  { id: 'mat-4', name: 'Tornasol corte', unit: 'metro', unitPrice: 10976, baseWidth: 60, baseLength: 100, margin: 1.0 },
+  { id: 'mat-5', name: 'Tornasol impresión', unit: 'metro', unitPrice: 23600, baseWidth: 100, baseLength: 100, margin: 0.6 },
+  { id: 'mat-6', name: 'Laminado tornasol (capa adicional)', unit: 'metro', unitPrice: 20042, baseWidth: 100, baseLength: 100, margin: 0.7 },
+  { id: 'mat-7', name: 'DTF 30x100', unit: 'unidad', unitPrice: 18000, baseWidth: 30, baseLength: 100, margin: 0.55 },
+  { id: 'mat-8', name: 'DTF 58x100', unit: 'unidad', unitPrice: 20000, baseWidth: 58, baseLength: 100, margin: 0.55 },
+  { id: 'mat-9', name: 'Vinilo impresión', unit: 'metro', unitPrice: 14000, baseWidth: 100, baseLength: 100, margin: 1.857 },
+  { id: 'mat-10', name: 'Lona de 150 cms', unit: 'metro', unitPrice: 21000, baseWidth: 150, baseLength: 100, margin: 2.0 },
 ];
 
 export const initialProductionCosts: ProductionCost[] = [

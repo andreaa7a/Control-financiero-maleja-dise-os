@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sale, SaleItem, ServiceCategory, PaymentMethod, PaymentStatus, BusinessSettings } from '../types/finance';
+import { Sale, SaleItem, ServiceCategory, PaymentMethod, PaymentStatus, BusinessSettings, MaterialTemplate } from '../types/finance';
 import { formatCOP, getTodayString } from '../utils/formatters';
 import { exportSalesToExcel, exportSalesToPDF } from '../utils/exportUtils';
 import {
@@ -18,11 +18,15 @@ import {
   FileText,
   Calendar,
   AlertCircle,
+  Layers,
 } from 'lucide-react';
 
 interface SalesViewProps {
   sales: Sale[];
   settings: BusinessSettings;
+  materialTemplates?: MaterialTemplate[];
+  initialQuoteToSale?: any;
+  onClearInitialQuote?: () => void;
   onAddSale: (sale: Sale) => Promise<void> | void;
   onUpdateSale: (sale: Sale) => Promise<void> | void;
   onDeleteSale: (saleId: string) => Promise<void> | void;
@@ -30,22 +34,153 @@ interface SalesViewProps {
 }
 
 const defaultCategories: ServiceCategory[] = [
-  'Diseño gráfico',
-  'Tarjetas de presentación',
-  'Volantes',
-  'Pendones',
+  'Vinilos e Impresiones',
   'Calcomanías',
   'Impresión digital',
   'DTF y estampados',
   'Personalización de motocicletas',
+  'Diseño gráfico',
+  'Tarjetas de presentación',
+  'Volantes',
+  'Pendones',
   'Avisos publicitarios',
   'Serigrafía',
   'Otros servicios',
 ];
 
+const isMaterialCategory = (cat: string) => {
+  if (!cat) return false;
+  const lower = cat.toLowerCase();
+  return (
+    lower.includes('vinilo') ||
+    lower.includes('impresión') ||
+    lower.includes('impresion') ||
+    lower.includes('dtf') ||
+    lower.includes('estampado') ||
+    lower.includes('calcomanía') ||
+    lower.includes('calcomania') ||
+    lower.includes('motocicleta') ||
+    lower.includes('moto')
+  );
+};
+
+const computeVinylItem = (quantity: number, config: any, templates: MaterialTemplate[] = []) => {
+  const process = config.process || 'Impresión';
+  const matType = config.materialType || 'Vinilo Normal';
+  const laminado = config.laminado || 'Sin laminar';
+  const measureUnit = config.measureUnit || 'exacta';
+  const val1 = Number(config.measureValue1) || 0;
+  const val2 = Number(config.measureValue2) || 0;
+  const qty = Math.max(1, quantity);
+
+  let baseMat: MaterialTemplate;
+  if (matType === 'Otro') {
+    baseMat = templates.find((t) => t.id === config.baseMaterialName) || templates[0] || {
+      id: 'default',
+      name: 'Material Base',
+      unit: 'metro',
+      unitPrice: 10000,
+      baseWidth: 100,
+      baseLength: 100,
+      margin: 1.0,
+    };
+  } else if (process === 'Corte') {
+    if (matType === 'Tornasol') {
+      baseMat = templates.find((t) => t.name.toLowerCase().includes('tornasol corte')) || {
+        id: 'tornasol-corte',
+        name: 'Tornasol corte',
+        unit: 'metro',
+        unitPrice: 10976,
+        baseWidth: 60,
+        baseLength: 100,
+        margin: 1.0,
+      };
+    } else {
+      baseMat = templates.find((t) => t.name.toLowerCase().includes('arclad') || t.name.toLowerCase().includes('vinilo arclad')) || {
+        id: 'arclad-corte',
+        name: 'Vinilo Arclad corte',
+        unit: 'metro',
+        unitPrice: 9229,
+        baseWidth: 60,
+        baseLength: 100,
+        margin: 1.0,
+      };
+    }
+  } else {
+    if (matType === 'Tornasol') {
+      baseMat = templates.find((t) => t.name.toLowerCase().includes('tornasol impresión') || t.name.toLowerCase().includes('tornasol imp')) || {
+        id: 'tornasol-imp',
+        name: 'Tornasol impresión',
+        unit: 'metro',
+        unitPrice: 23600,
+        baseWidth: 100,
+        baseLength: 100,
+        margin: 0.6,
+      };
+    } else {
+      baseMat = templates.find((t) => t.name.toLowerCase().includes('vinilo impresión') || t.name.toLowerCase().includes('vinilo imp')) || {
+        id: 'vinilo-imp',
+        name: 'Vinilo impresión',
+        unit: 'metro',
+        unitPrice: 14000,
+        baseWidth: 100,
+        baseLength: 100,
+        margin: 1.8567,
+      };
+    }
+  }
+
+  const matUnitPrice = baseMat.unitPrice;
+  const baseWidth = baseMat.baseWidth || 100;
+  const baseLength = baseMat.baseLength || 100;
+  const margin = baseMat.margin ?? 1.0;
+  const costPerCm2Mat = matUnitPrice / (baseWidth * baseLength);
+
+  let costPerCm2Lam = 0;
+  if (laminado === 'Laminado normal') {
+    const lamMat = templates.find((t) => t.name.toLowerCase().includes('laminado normal')) || {
+      unitPrice: 10442,
+      baseWidth: 100,
+      baseLength: 100,
+    };
+    costPerCm2Lam = lamMat.unitPrice / ((lamMat.baseWidth || 100) * (lamMat.baseLength || 100));
+  } else if (laminado === 'Laminado tornasol') {
+    const lamMat = templates.find((t) => t.name.toLowerCase().includes('laminado tornasol')) || {
+      unitPrice: 20042,
+      baseWidth: 100,
+      baseLength: 100,
+    };
+    costPerCm2Lam = lamMat.unitPrice / ((lamMat.baseWidth || 100) * (lamMat.baseLength || 100));
+  }
+
+  const combinedCm2 = costPerCm2Mat + costPerCm2Lam;
+  const combinedMeter = matUnitPrice + (costPerCm2Lam * baseWidth * 100);
+
+  let totalCost = 0;
+  if (measureUnit === 'm') {
+    const meters = Math.max(0, val1);
+    totalCost = meters * combinedMeter * qty;
+  } else if (measureUnit === 'cm') {
+    const cms = Math.max(0, val1);
+    const meters = cms / 100;
+    totalCost = meters * combinedMeter * qty;
+  } else {
+    const areaCm2 = Math.max(0, val1) * Math.max(0, val2) * qty;
+    totalCost = areaCm2 * combinedCm2;
+  }
+
+  const suggestedPrice = totalCost * (1 + margin);
+  const utility = suggestedPrice - totalCost;
+
+  return { baseMat, totalCost, suggestedPrice, utility, margin };
+};
+
 export const SalesView: React.FC<SalesViewProps> = ({
   sales,
   settings,
+  materialTemplates = [],
+  initialQuoteToSale,
+  onClearInitialQuote,
   onAddSale,
   onUpdateSale,
   onDeleteSale,
@@ -80,7 +215,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
   const [items, setItems] = useState<SaleItem[]>([
     {
       id: '1',
-      category: configuredCategories[0] || 'Impresión digital',
+      category: configuredCategories[0] || 'Vinilos e Impresiones',
       description: '',
       quantity: 1,
       unitPrice: 0,
@@ -96,6 +231,46 @@ export const SalesView: React.FC<SalesViewProps> = ({
     sales.map((s) => s.id)
   );
 
+  React.useEffect(() => {
+    if (initialQuoteToSale) {
+      const mat = initialQuoteToSale.material;
+      const newItem: SaleItem = {
+        id: Date.now().toString(),
+        category: 'Vinilos e Impresiones',
+        description: `${mat.name} | ${initialQuoteToSale.orderWidth}x${initialQuoteToSale.orderHeight}cm | Costo: ${formatCOP(initialQuoteToSale.totalCost)} | Utilidad: ${formatCOP(initialQuoteToSale.utility)}`,
+        quantity: initialQuoteToSale.orderQuantity,
+        unitPrice: initialQuoteToSale.suggestedPrice / Math.max(1, initialQuoteToSale.orderQuantity),
+        total: initialQuoteToSale.suggestedPrice,
+        vinylConfig: {
+          process: 'Impresión',
+          materialType: 'Otro',
+          baseMaterialName: mat.id,
+          laminado: 'Sin laminar',
+          measureUnit: 'exacta',
+          measureValue1: initialQuoteToSale.orderWidth,
+          measureValue2: initialQuoteToSale.orderHeight,
+          totalCost: initialQuoteToSale.totalCost,
+          suggestedPrice: initialQuoteToSale.suggestedPrice,
+          utility: initialQuoteToSale.utility,
+        }
+      };
+      setEditingSale(null);
+      setFormError(null);
+      setIsSubmitting(false);
+      setFormDate(getTodayString());
+      setClientName('');
+      setClientPhone('');
+      setClientEmail('');
+      setPaymentMethod(configuredPaymentMethods[0] || 'Transferencia Bancaria');
+      setNotes('');
+      setItems([newItem]);
+      setDiscount(0);
+      setAmountPaid(0);
+      setIsModalOpen(true);
+      if (onClearInitialQuote) onClearInitialQuote();
+    }
+  }, [initialQuoteToSale]);
+
   const handleOpenNewModal = () => {
     setEditingSale(null);
     setFormError(null);
@@ -109,7 +284,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
     setItems([
       {
         id: Date.now().toString(),
-        category: configuredCategories[0] || 'Impresión digital',
+        category: configuredCategories[0] || 'Vinilos e Impresiones',
         description: '',
         quantity: 1,
         unitPrice: 0,
@@ -142,7 +317,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
       ...items,
       {
         id: Date.now().toString(),
-        category: configuredCategories[0] || 'Impresión digital',
+        category: configuredCategories[0] || 'Vinilos e Impresiones',
         description: '',
         quantity: 1,
         unitPrice: 0,
@@ -161,12 +336,74 @@ export const SalesView: React.FC<SalesViewProps> = ({
     setItems(items.map(item => {
       if (item.id === id) {
         const updated = { ...item, [field]: value };
-        if (field === 'quantity' || field === 'unitPrice') {
+        if (field === 'category' && isMaterialCategory(value) && !updated.vinylConfig) {
+          updated.vinylConfig = {
+            process: 'Impresión',
+            materialType: 'Vinilo Normal',
+            baseMaterialName: materialTemplates[0]?.id || '',
+            laminado: 'Sin laminar',
+            measureUnit: 'exacta',
+            measureValue1: 50,
+            measureValue2: 50,
+            totalCost: 0,
+            suggestedPrice: 0,
+            utility: 0,
+          };
+          const calc = computeVinylItem(updated.quantity, updated.vinylConfig, materialTemplates);
+          updated.unitPrice = calc.suggestedPrice / Math.max(1, updated.quantity);
+          updated.total = calc.suggestedPrice;
+          updated.vinylConfig.totalCost = calc.totalCost;
+          updated.vinylConfig.suggestedPrice = calc.suggestedPrice;
+          updated.vinylConfig.utility = calc.utility;
+          updated.description = `${calc.baseMat.name} (Impresión, Vinilo Normal) | 50x50cm | Costo: ${formatCOP(calc.totalCost)} | Utilidad: ${formatCOP(calc.utility)}`;
+        } else if (field === 'quantity' && isMaterialCategory(updated.category) && updated.vinylConfig) {
+          const calc = computeVinylItem(Number(value) || 1, updated.vinylConfig, materialTemplates);
+          updated.unitPrice = calc.suggestedPrice / Math.max(1, Number(value) || 1);
+          updated.total = calc.suggestedPrice;
+          updated.vinylConfig.totalCost = calc.totalCost;
+          updated.vinylConfig.suggestedPrice = calc.suggestedPrice;
+          updated.vinylConfig.utility = calc.utility;
+        } else if (field === 'quantity' || field === 'unitPrice') {
           updated.total = Number(updated.quantity) * Number(updated.unitPrice);
         }
         return updated;
       }
       return item;
+    }));
+  };
+
+  const handleVinylConfigChange = (id: string, field: string, value: any) => {
+    setItems(items.map(item => {
+      if (item.id !== id) return item;
+      const currentConfig = item.vinylConfig || {
+        process: 'Impresión',
+        materialType: 'Vinilo Normal',
+        baseMaterialName: materialTemplates[0]?.id || '',
+        laminado: 'Sin laminar',
+        measureUnit: 'exacta',
+        measureValue1: 50,
+        measureValue2: 50,
+        totalCost: 0,
+        suggestedPrice: 0,
+        utility: 0,
+      };
+      const updatedConfig = { ...currentConfig, [field]: value };
+      const calc = computeVinylItem(item.quantity, updatedConfig, materialTemplates);
+      const unitPr = calc.suggestedPrice / Math.max(1, item.quantity);
+      const desc = `${calc.baseMat.name} (${updatedConfig.process}, ${updatedConfig.materialType})${updatedConfig.laminado !== 'Sin laminar' ? ` + ${updatedConfig.laminado}` : ''} | ${updatedConfig.measureUnit === 'm' ? `${updatedConfig.measureValue1}m` : updatedConfig.measureUnit === 'cm' ? `${updatedConfig.measureValue1}cm` : `${updatedConfig.measureValue1}x${updatedConfig.measureValue2}cm`} | Costo: ${formatCOP(calc.totalCost)} | Utilidad: ${formatCOP(calc.utility)}`;
+
+      return {
+        ...item,
+        description: desc,
+        unitPrice: unitPr,
+        total: calc.suggestedPrice,
+        vinylConfig: {
+          ...updatedConfig,
+          totalCost: calc.totalCost,
+          suggestedPrice: calc.suggestedPrice,
+          utility: calc.utility,
+        }
+      };
     }));
   };
 
@@ -192,12 +429,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
     }
 
     if (!editingSale && isDuplicateSaleSignature(sales, { date: formDate, clientName, total: validation.data.total })) {
-      setFormError('Ya existe una venta registrada para este mismo cliente, fecha y valor total. Verifique para evitar duplicados.');
-      return;
-    }
-
-    if (editingSale && !sales.some((s) => s.id === editingSale.id)) {
-      setFormError('Esta venta ya no existe en el sistema.');
+      setFormError('Ya existe una venta registrada para este mismo cliente, fecha y valor total.');
       return;
     }
 
@@ -209,7 +441,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
       clientEmail: clientEmail.trim().slice(0, 100) || undefined,
       items: items.map((it) => ({
         ...it,
-        description: it.description.trim().slice(0, 200),
+        description: it.description.trim().slice(0, 300),
         total: Number(it.quantity) * Number(it.unitPrice),
       })),
       subtotal: validation.data.subtotal,
@@ -537,7 +769,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
                           <select
                             value={item.category}
                             onChange={(e) => handleItemChange(item.id, 'category', e.target.value as ServiceCategory)}
-                            className="w-full px-3 py-2 bg-white dark:bg-[#070b14] border border-slate-200 dark:border-[#1e293b] rounded-lg text-slate-900 dark:text-white"
+                            className="w-full px-3 py-2 bg-white dark:bg-[#070b14] border border-slate-200 dark:border-[#1e293b] rounded-lg text-slate-900 dark:text-white font-bold"
                           >
                             {Array.from(new Set([...configuredCategories, item.category])).map((cat) => (
                               <option key={cat} value={cat}>{cat}</option>
@@ -568,6 +800,141 @@ export const SalesView: React.FC<SalesViewProps> = ({
                         </div>
                       </div>
 
+                      {/* Detailed Material Costing Panel (Appears for Vinilos, Calcomanías, Impresión digital, DTF, Motos, etc.) */}
+                      {isMaterialCategory(item.category) && (
+                        <div className="p-3 bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/40 rounded-xl space-y-3 mt-2 text-xs">
+                          <div className="flex items-center gap-2 font-bold text-blue-700 dark:text-blue-300">
+                            <Layers className="w-4 h-4" />
+                            <span>Cálculo Automático de Materiales y Costos ({item.category})</span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block font-semibold text-slate-500 uppercase mb-1">Proceso</label>
+                              <select
+                                value={item.vinylConfig?.process || 'Impresión'}
+                                onChange={(e) => handleVinylConfigChange(item.id, 'process', e.target.value)}
+                                className="w-full px-3 py-1.5 bg-white dark:bg-[#070b14] border rounded-lg font-bold"
+                              >
+                                <option value="Impresión">Impresión</option>
+                                <option value="Corte">Corte</option>
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="block font-semibold text-slate-500 uppercase mb-1">Material Base</label>
+                              <select
+                                value={item.vinylConfig?.materialType || 'Vinilo Normal'}
+                                onChange={(e) => handleVinylConfigChange(item.id, 'materialType', e.target.value)}
+                                className="w-full px-3 py-1.5 bg-white dark:bg-[#070b14] border rounded-lg font-bold"
+                              >
+                                <option value="Vinilo Normal">Vinilo Normal</option>
+                                <option value="Tornasol">Tornasol</option>
+                                <option value="Otro">Otro de la lista (DTF, Lona, Reflectivo, etc.)</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          {item.vinylConfig?.materialType === 'Otro' && materialTemplates && (
+                            <div>
+                              <label className="block font-semibold text-slate-500 uppercase mb-1">Seleccionar Material Específico</label>
+                              <select
+                                value={item.vinylConfig?.baseMaterialName || ''}
+                                onChange={(e) => handleVinylConfigChange(item.id, 'baseMaterialName', e.target.value)}
+                                className="w-full px-3 py-1.5 bg-white dark:bg-[#070b14] border rounded-lg font-bold"
+                              >
+                                {materialTemplates.map((m) => (
+                                  <option key={m.id} value={m.id}>{m.name} ({formatCOP(m.unitPrice)} / {m.unit})</option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block font-semibold text-slate-500 uppercase mb-1">Acabado / Laminado</label>
+                              <select
+                                value={item.vinylConfig?.laminado || 'Sin laminar'}
+                                onChange={(e) => handleVinylConfigChange(item.id, 'laminado', e.target.value)}
+                                className="w-full px-3 py-1.5 bg-white dark:bg-[#070b14] border rounded-lg font-bold"
+                              >
+                                <option value="Sin laminar">Sin laminar ($0)</option>
+                                <option value="Laminado normal">Laminado normal ($10.442)</option>
+                                <option value="Laminado tornasol">Laminado tornasol ($20.042)</option>
+                              </select>
+                            </div>
+
+                            <div>
+                              <label className="block font-semibold text-slate-500 uppercase mb-1">Unidad de Medida Gastada</label>
+                              <select
+                                value={item.vinylConfig?.measureUnit || 'exacta'}
+                                onChange={(e) => handleVinylConfigChange(item.id, 'measureUnit', e.target.value)}
+                                className="w-full px-3 py-1.5 bg-white dark:bg-[#070b14] border rounded-lg font-bold"
+                              >
+                                <option value="exacta">Medida exacta (Ancho cm × Alto cm)</option>
+                                <option value="m">Por Metros (m)</option>
+                                <option value="cm">Por Centímetros (cm)</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="block font-semibold text-slate-500 uppercase mb-1">
+                                {item.vinylConfig?.measureUnit === 'exacta' ? 'Ancho (cm)' : item.vinylConfig?.measureUnit === 'm' ? 'Metros (m)' : 'Centímetros (cm)'}
+                              </label>
+                              <input
+                                type="number"
+                                step="any"
+                                min="0"
+                                value={item.vinylConfig?.measureValue1 ?? ''}
+                                onChange={(e) => handleVinylConfigChange(item.id, 'measureValue1', parseFloat(e.target.value) || 0)}
+                                className="w-full px-3 py-1.5 bg-white dark:bg-[#070b14] border rounded-lg font-bold"
+                              />
+                            </div>
+
+                            {item.vinylConfig?.measureUnit === 'exacta' && (
+                              <div>
+                                <label className="block font-semibold text-slate-500 uppercase mb-1">Alto (cm)</label>
+                                <input
+                                  type="number"
+                                  step="any"
+                                  min="0"
+                                  value={item.vinylConfig?.measureValue2 ?? ''}
+                                  onChange={(e) => handleVinylConfigChange(item.id, 'measureValue2', parseFloat(e.target.value) || 0)}
+                                  className="w-full px-3 py-1.5 bg-white dark:bg-[#070b14] border rounded-lg font-bold"
+                                />
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Calculation Summary & Editable Price */}
+                          {(() => {
+                            const calc = computeVinylItem(item.quantity, item.vinylConfig, materialTemplates);
+                            return (
+                              <div className="p-3 bg-white dark:bg-[#070b14] border rounded-xl space-y-1.5 text-[11px]">
+                                <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                                  <span>Costo Total de Material:</span>
+                                  <span className="font-bold text-slate-900 dark:text-white">{formatCOP(calc.totalCost)}</span>
+                                </div>
+                                <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                                  <span>Precio Sugerido ({Math.round(calc.margin * 100)}% margen):</span>
+                                  <span className="font-bold text-blue-600 dark:text-blue-400">{formatCOP(calc.suggestedPrice)}</span>
+                                </div>
+                                <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                                  <span>Utilidad Real (Cobrado - Costo):</span>
+                                  <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatCOP(item.total - calc.totalCost)}</span>
+                                </div>
+                                <div className="flex justify-between text-slate-600 dark:text-slate-400">
+                                  <span>Aporte a Meta (100% Utilidad):</span>
+                                  <span className="font-bold text-blue-600 dark:text-blue-400">{formatCOP(item.total - calc.totalCost)}</span>
+                                </div>
+                              </div>
+                            );
+                          })()}
+                        </div>
+                      )}
+
                       <div className="grid grid-cols-3 gap-3 pt-2 border-t border-slate-200 dark:border-[#1e293b]">
                         <div>
                           <label className="block font-semibold text-slate-500 uppercase">Cantidad *</label>
@@ -587,7 +954,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
                           />
                         </div>
                         <div>
-                          <label className="block font-semibold text-slate-500 uppercase">Precio Unitario ($) *</label>
+                          <label className="block font-semibold text-slate-500 uppercase">Valor Cobrado ($) *</label>
                           <input
                             type="number"
                             min="0"

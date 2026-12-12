@@ -254,6 +254,9 @@ export const ProductionView: React.FC<ProductionViewProps> = ({
       name: newMatName.trim(),
       unit: newMatUnit.trim(),
       unitPrice: newMatPrice,
+      baseWidth: 100,
+      baseLength: 100,
+      margin: 1.0,
     };
 
     onAddMaterialTemplate(newTemplate);

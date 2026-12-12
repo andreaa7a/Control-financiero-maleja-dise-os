@@ -11,6 +11,8 @@ import {
   Settings,
   Printer,
   X,
+  Layers,
+  Calendar,
 } from 'lucide-react';
 import { BusinessSettings } from '../types/finance';
 import { isValidLogoUrl } from '../utils/settingsUtils';
@@ -21,6 +23,10 @@ export type ActiveTab =
   | 'expenses'
   | 'production'
   | 'suppliers'
+  | 'materials'
+  | 'quotations'
+  | 'invoices'
+  | 'dailyMonthly'
   | 'receivables'
   | 'history'
   | 'reports'
@@ -202,6 +208,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             <button
               type="button"
+              onClick={() => handleSelectTab('materials')}
+              className={getNavBtnClass('materials')}
+            >
+              <div className="flex items-center space-x-3">
+                <Layers className="w-4 h-4" />
+                <span>Materiales & Cotizador</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSelectTab('quotations')}
+              className={getNavBtnClass('quotations')}
+            >
+              <div className="flex items-center space-x-3">
+                <FileText className="w-4 h-4" />
+                <span>Historial de Cotizaciones</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSelectTab('invoices')}
+              className={getNavBtnClass('invoices')}
+            >
+              <div className="flex items-center space-x-3">
+                <Printer className="w-4 h-4" />
+                <span>Facturas y Cuentas de Cobro</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
               onClick={() => handleSelectTab('history')}
               className={getNavBtnClass('history')}
             >
@@ -215,6 +254,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Insights & System */}
           <div className="space-y-1.5">
             <p className="px-3 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Informes y Sistema</p>
+
+            <button
+              type="button"
+              onClick={() => handleSelectTab('dailyMonthly')}
+              className={getNavBtnClass('dailyMonthly')}
+            >
+              <div className="flex items-center space-x-3">
+                <Calendar className="w-4 h-4" />
+                <span>Ventas Diarias y Cierre</span>
+              </div>
+            </button>
 
             <button
               type="button"

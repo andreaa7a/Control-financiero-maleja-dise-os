@@ -29,6 +29,18 @@ export interface SaleItem {
   quantity: number;
   unitPrice: number;
   total: number;
+  vinylConfig?: {
+    process: 'Corte' | 'Impresión';
+    materialType: 'Vinilo Normal' | 'Tornasol' | 'Otro';
+    baseMaterialName: string;
+    laminado: 'Sin laminar' | 'Laminado normal' | 'Laminado tornasol';
+    measureUnit: 'm' | 'cm' | 'exacta';
+    measureValue1: number;
+    measureValue2?: number;
+    totalCost: number;
+    suggestedPrice: number;
+    utility: number;
+  };
 }
 
 export interface Sale {
@@ -78,8 +90,11 @@ export interface Expense {
 export interface MaterialTemplate {
   id: string;
   name: string;
-  unit: string; // e.g. 'metro', 'rollo', 'unidad', 'litro'
+  unit: string; // e.g. 'metro', 'unidad'
   unitPrice: number;
+  baseWidth: number; // cm
+  baseLength: number; // cm
+  margin: number; // decimal e.g. 1.0 = 100%
 }
 
 export interface ProductionCost {
@@ -190,10 +205,88 @@ export interface BusinessSettings {
   fixedExpensesConfig: FixedExpenseConfig[];
 }
 
+export interface QuotationItem {
+  id: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+  materialName?: string;
+  unitCost?: number;
+  utility?: number;
+}
+
+export interface Quotation {
+  id: string;
+  date: string; // YYYY-MM-DD
+  clientName: string;
+  clientPhone?: string;
+  items: QuotationItem[];
+  subtotal: number;
+  discount: number;
+  total: number;
+  status: 'Pendiente' | 'Aprobada' | 'Rechazada';
+  notes?: string;
+}
+
+export interface InvoiceItem {
+  id: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  discount: number;
+  taxRate: number;
+  total: number;
+}
+
+export interface InvoiceDocument {
+  id: string;
+  type: 'Factura de Venta' | 'Cuenta de Cobro' | 'Cotización Formal';
+  date: string;
+  dueDate?: string;
+  clientName: string;
+  clientNit?: string;
+  clientPhone?: string;
+  clientAddress?: string;
+  items: InvoiceItem[];
+  subtotal: number;
+  discountTotal: number;
+  taxTotal: number;
+  total: number;
+  status: 'Emitida' | 'Pagada' | 'Anulada';
+  isPaid: boolean;
+  paymentMethod?: string;
+  notes?: string;
+  businessHeader?: {
+    name: string;
+    nit: string;
+    phone: string;
+    city: string;
+    address: string;
+    paymentInfo: string;
+  };
+}
+
+export interface MonthlyClosing {
+  id: string; // YYYY-MM
+  yearMonth: string; // YYYY-MM
+  monthName: string; // e.g. Diciembre 2026
+  totalSales: number;
+  totalCollected: number;
+  totalMaterialCosts: number;
+  totalOperatingExpenses: number;
+  totalSupplierPurchases: number;
+  netProfit: number;
+  goalPercentage: number;
+  topSellingMaterial: string;
+  salesCount: number;
+  closedAt: string;
+}
+
 export interface AuditLog {
   id: string;
   timestamp: string;
   action: 'CREACIÓN' | 'MODIFICACIÓN' | 'ELIMINACIÓN';
-  module: 'Ventas' | 'Gastos' | 'Costos Producción' | 'Proveedores' | 'Compras' | 'Abonos' | 'Sistema';
+  module: 'Ventas' | 'Gastos' | 'Costos Producción' | 'Proveedores' | 'Compras' | 'Abonos' | 'Cotizaciones' | 'Facturas' | 'Cierres' | 'Sistema';
   description: string;
 }

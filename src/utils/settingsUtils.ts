@@ -11,6 +11,7 @@ import {
 import { isValidCalendarDate } from './validation';
 
 export const DEFAULT_SALE_CATEGORIES: string[] = [
+  'Vinilos e Impresiones',
   'Diseño gráfico',
   'Tarjetas de presentación',
   'Volantes',

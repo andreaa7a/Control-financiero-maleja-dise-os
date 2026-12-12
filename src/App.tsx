@@ -10,6 +10,9 @@ import {
   MaterialTemplate,
   AuditLog,
   FixedExpenseConfig,
+  Quotation,
+  InvoiceDocument,
+  MonthlyClosing,
 } from './types/finance';
 import {
   initialSales,
@@ -56,6 +59,10 @@ import { ReceivablesView } from './views/ReceivablesView';
 import { HistoryView } from './views/HistoryView';
 import { ReportsView } from './views/ReportsView';
 import { SettingsView } from './views/SettingsView';
+import { MaterialsCalculatorView } from './views/MaterialsCalculatorView';
+import { QuotationsView } from './views/QuotationsView';
+import { InvoicesView } from './views/InvoicesView';
+import { DailyAndMonthlyView } from './views/DailyAndMonthlyView';
 import {
   X,
   Cloud,
@@ -85,6 +92,7 @@ export default function App() {
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [isCloudConnected, setIsCloudConnected] = useState<boolean | null>(null);
   const [cloudBannerError, setCloudBannerError] = useState<string | null>(null);
+  const [initialQuoteToSale, setInitialQuoteToSale] = useState<any | null>(null);
 
   // Persistent state
   const [sales, setSales] = useState<Sale[]>(() => {
@@ -96,6 +104,33 @@ export default function App() {
     const saved = localStorage.getItem('maleja_expenses');
     return saved ? JSON.parse(saved) : initialExpenses;
   });
+
+  const [quotations, setQuotations] = useState<Quotation[]>(() => {
+    const saved = localStorage.getItem('maleja_quotations');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('maleja_quotations', JSON.stringify(quotations));
+  }, [quotations]);
+
+  const [invoices, setInvoices] = useState<InvoiceDocument[]>(() => {
+    const saved = localStorage.getItem('maleja_invoices');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('maleja_invoices', JSON.stringify(invoices));
+  }, [invoices]);
+
+  const [monthlyClosings, setMonthlyClosings] = useState<MonthlyClosing[]>(() => {
+    const saved = localStorage.getItem('maleja_monthly_closings');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('maleja_monthly_closings', JSON.stringify(monthlyClosings));
+  }, [monthlyClosings]);
 
   const [productionCosts, setProductionCosts] = useState<ProductionCost[]>(() => {
     const saved = localStorage.getItem('maleja_production');
@@ -978,6 +1013,9 @@ export default function App() {
             <SalesView
               sales={sales}
               settings={settings}
+              materialTemplates={materialTemplates}
+              initialQuoteToSale={initialQuoteToSale}
+              onClearInitialQuote={() => setInitialQuoteToSale(null)}
               onAddSale={async (s) => {
                 if (sales.some((item) => item.id === s.id)) return;
                 await persistDocOrThrow('sales', s.id, s);
@@ -1088,6 +1126,9 @@ export default function App() {
                   name: tpl.name.trim().slice(0, 100),
                   unit: tpl.unit.trim().slice(0, 30),
                   unitPrice: tpl.unitPrice,
+                  baseWidth: 100,
+                  baseLength: 100,
+                  margin: 1.0,
                 };
                 await persistDocOrThrow('materialTemplates', cleanTpl.id, cleanTpl);
                 setMaterialTemplates((prev) =>
@@ -1147,6 +1188,84 @@ export default function App() {
                 await persistDeleteOrThrow('purchaseOrders', id);
                 setPurchaseOrders((prev) => prev.filter((po) => po.id !== id));
                 await addAudit('ELIMINACIÓN', 'Compras', `Eliminación de orden de compra ${id}`);
+              }}
+            />
+          )}
+
+          {activeTab === 'materials' && (
+            <MaterialsCalculatorView
+              materialTemplates={materialTemplates}
+              onAddMaterial={async (mat) => {
+                if (materialTemplates.some((m) => m.id === mat.id)) return;
+                await persistDocOrThrow('materialTemplates', mat.id, mat);
+                setMaterialTemplates((prev) => [...prev, mat]);
+                await addAudit('CREACIÓN', 'Sistema', `Registro de nuevo material: ${mat.name}`);
+              }}
+              onUpdateMaterial={async (mat) => {
+                await persistDocOrThrow('materialTemplates', mat.id, mat);
+                setMaterialTemplates((prev) => prev.map((m) => (m.id === mat.id ? mat : m)));
+                await addAudit('MODIFICACIÓN', 'Sistema', `Actualización de material: ${mat.name} (${formatCOP(mat.unitPrice)})`);
+              }}
+              onDeleteMaterial={async (id) => {
+                const target = materialTemplates.find((m) => m.id === id);
+                await persistDeleteOrThrow('materialTemplates', id);
+                setMaterialTemplates((prev) => prev.filter((m) => m.id !== id));
+                await addAudit('ELIMINACIÓN', 'Sistema', `Eliminación de material: ${target?.name || id}`);
+              }}
+              onPassToSale={(quoteData) => {
+                setInitialQuoteToSale(quoteData);
+                setActiveTab('sales');
+              }}
+            />
+          )}
+
+          {activeTab === 'invoices' && (
+            <InvoicesView
+              invoices={invoices}
+              sales={sales}
+              quotations={quotations}
+              settings={settings}
+              onAddInvoice={async (inv) => {
+                if (invoices.some((i) => i.id === inv.id)) return;
+                await persistDocOrThrow('invoices', inv.id, inv);
+                setInvoices((prev) => (prev.some((i) => i.id === inv.id) ? prev : [inv, ...prev]));
+                await addAudit('CREACIÓN', 'Facturas', `Creación de ${inv.type} ${inv.id} - ${inv.clientName} (${formatCOP(inv.total)})`);
+              }}
+              onUpdateInvoice={async (inv) => {
+                await persistDocOrThrow('invoices', inv.id, inv);
+                setInvoices((prev) => prev.map((i) => (i.id === inv.id ? inv : i)));
+                await addAudit('MODIFICACIÓN', 'Facturas', `Actualización de ${inv.type} ${inv.id}`);
+              }}
+              onDeleteInvoice={async (id) => {
+                const target = invoices.find((i) => i.id === id);
+                await persistDeleteOrThrow('invoices', id);
+                setInvoices((prev) => prev.filter((i) => i.id !== id));
+                await addAudit('ELIMINACIÓN', 'Facturas', `Eliminación de ${target?.type || 'documento'} ${id}`);
+              }}
+              onAddSaleFromInvoice={async (newSale) => {
+                if (sales.some((s) => s.id === newSale.id)) return;
+                await persistDocOrThrow('sales', newSale.id, newSale);
+                setSales((prev) => (prev.some((s) => s.id === newSale.id) ? prev : [newSale, ...prev]));
+                await addAudit('CREACIÓN', 'Ventas', `Venta registrada desde factura #${newSale.id} por ${formatCOP(newSale.total)}`);
+              }}
+            />
+          )}
+
+          {activeTab === 'dailyMonthly' && (
+            <DailyAndMonthlyView
+              sales={sales}
+              productionCosts={productionCosts}
+              expenses={expenses}
+              purchaseOrders={purchaseOrders}
+              settings={settings}
+              monthlyClosings={monthlyClosings}
+              onAddMonthlyClosing={async (closing) => {
+                if (monthlyClosings.some((c) => c.id === closing.id)) {
+                  setMonthlyClosings((prev) => prev.map((c) => (c.id === closing.id ? closing : c)));
+                } else {
+                  setMonthlyClosings((prev) => [closing, ...prev]);
+                }
+                await addAudit('CREACIÓN', 'Cierres', `Cierre mensual realizado para ${closing.monthName} (Utilidad: ${formatCOP(closing.netProfit)})`);
               }}
             />
           )}
@@ -1235,6 +1354,7 @@ export default function App() {
         expenses={expenses}
         productionCosts={productionCosts}
         purchaseOrders={purchaseOrders}
+        suppliers={suppliers}
         settings={settings}
         onAddSale={async (s) => {
           if (sales.some((item) => item.id === s.id)) return;
@@ -1255,6 +1375,32 @@ export default function App() {
             'Gastos',
             `Registro vía Asistente IA de gasto (${e.type}): ${e.description} - ${formatCOP(e.amount)}`
           );
+        }}
+        onAddPurchaseOrder={async (po) => {
+          if (purchaseOrders.some((item) => item.id === po.id)) return;
+          await persistDocOrThrow('purchaseOrders', po.id, po);
+          setPurchaseOrders((prev) => (prev.some((item) => item.id === po.id) ? prev : [po, ...prev]));
+          await addAudit(
+            'CREACIÓN',
+            'Compras',
+            `Registro vía Asistente IA de orden de compra #${po.id} - ${po.supplierName} por ${formatCOP(po.amount)}`
+          );
+        }}
+        onAddSupplier={async (sup) => {
+          if (suppliers.some((item) => item.id === sup.id || item.name.toLowerCase() === sup.name.toLowerCase())) return;
+          await persistDocOrThrow('suppliers', sup.id, sup);
+          setSuppliers((prev) => (prev.some((item) => item.id === sup.id) ? prev : [sup, ...prev]));
+          await addAudit(
+            'CREACIÓN',
+            'Proveedores',
+            `Registro automático vía Asistente IA de proveedor: ${sup.name}`
+          );
+        }}
+        materialTemplates={materialTemplates}
+        onUpdateMaterial={async (mat) => {
+          await persistDocOrThrow('materialTemplates', mat.id, mat);
+          setMaterialTemplates((prev) => prev.map((m) => (m.id === mat.id ? mat : m)));
+          await addAudit('MODIFICACIÓN', 'Sistema', `Actualización automática de material: ${mat.name} (${formatCOP(mat.unitPrice)}) vía IA`);
         }}
         onRecordPaymentDirect={applySalePayment}
         onRecordPaymentModal={handleOpenPaymentModal}
